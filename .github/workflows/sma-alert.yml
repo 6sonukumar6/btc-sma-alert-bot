@@ -1,4 +1,4 @@
-name: CoinDCX BTC SMA Touch Alert
+name: CoinDCX BTC & ETH SMA Touch Alert
 
 on:
   schedule:
@@ -29,7 +29,7 @@ jobs:
 
       - name: Run scanner
         env:
-          PAIR: "B-BTC_USDT"
+          PAIRS: "B-BTC_USDT,B-ETH_USDT"
           SOURCE: "futures"
           INTERVAL: "15m"
           FAST_LEN: "50"
@@ -38,14 +38,14 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: npm start
 
-      - name: Commit updated state file
+      - name: Commit updated state files
         run: |
           git config user.name "sma-alert-bot"
           git config user.email "actions@users.noreply.github.com"
-          if git diff --quiet -- data/state.json; then
+          git add data/state-*.json
+          if git diff --cached --quiet; then
             echo "No state change — nothing to commit."
           else
-            git add data/state.json
             git commit -m "Update SMA state [skip ci]"
             git push
           fi
