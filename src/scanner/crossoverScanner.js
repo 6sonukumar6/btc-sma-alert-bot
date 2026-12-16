@@ -77,7 +77,7 @@ async function scanMarket(pair = config.PAIR, interval = config.INTERVAL) {
   const intervalMs = INTERVAL_MS[interval];
   const nowMs = Date.now();
 
-  const state = loadState();
+  const state = loadState(pair);
 
   // How many candles did we miss since the last processed candle?
   const missed =
