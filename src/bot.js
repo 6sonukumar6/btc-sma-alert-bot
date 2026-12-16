@@ -6,15 +6,15 @@ const { saveState } = require("./storage/alertStore");
 const { initializeTelegram } = require("./telegram/telegramBot");
 
 // ============================================
-// SCAN BTC ONLY AND ALERT IF NEEDED
+// SCAN EACH CONFIGURED PAIR, INDEPENDENTLY
 // ============================================
-async function run() {
+async function runForPair(pair) {
   console.log("\n================================");
-  console.log("🔎 Scanning CoinDCX (BTC)...");
+  console.log(`🔎 Scanning CoinDCX (${pair})...`);
   console.log("================================");
 
   try {
-    const { alertMessages, newState, mode, debug } = await scanMarket(config.PAIR, config.INTERVAL);
+    const { alertMessages, newState, mode, debug } = await scanMarket(pair, config.INTERVAL);
 
     if (debug.warning) {
       console.log("⚠️ " + debug.warning);
@@ -48,16 +48,28 @@ async function run() {
     }
 
     if (allDelivered) {
-      saveState(newState);
+      saveState(pair, newState);
     } else {
       // State is deliberately not saved, so the same candles are re-checked and
-      // the alert is retried next run. Fail the run so it shows red in Actions.
-      process.exitCode = 1;
+      // the alert is retried next run.
+      return false;
     }
+    return true;
   } catch (err) {
-    console.error("❌ Error scanning market:", err.message);
-    process.exitCode = 1;
+    console.error(`❌ Error scanning ${pair}:`, err.message);
+    return false;
   }
+}
+
+async function run() {
+  let allOk = true;
+  for (const pair of config.PAIRS) {
+    const ok = await runForPair(pair);
+    if (!ok) allOk = false;
+  }
+  // Fail the whole run (shows red in Actions) if ANY pair had a problem,
+  // so missed/failed alerts are never silently swallowed.
+  if (!allOk) process.exitCode = 1;
 }
 
 run();
